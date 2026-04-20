@@ -41,9 +41,6 @@ stages:
                 Write-Host "Getting AKS credentials..."
                 az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
 
-                Write-Host "Ensuring DEV namespace exists..."
-                kubectl get ns dev || kubectl create ns dev
-
                 Write-Host "Deploying manifests to DEV..."
                 kubectl apply -n dev -f k8s/deployment.yaml
                 kubectl apply -n dev -f k8s/service.yaml
