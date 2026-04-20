@@ -13,7 +13,7 @@ variables:
   aksResourceGroup: aks-rg-002
   aksClusterName: mylab-aks-001
   acrLoginServer: acsforaks001.azurecr.io
-  imageName: myapp
+  imageName: helloworldapp
 
 stages:
 
