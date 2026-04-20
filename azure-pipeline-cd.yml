@@ -36,7 +36,11 @@ stages:
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
+                $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
+                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
+                $env:KUBECONFIG = $kubeconfig
+
+                kubectl get nodes
 
           - powershell: |
               $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
