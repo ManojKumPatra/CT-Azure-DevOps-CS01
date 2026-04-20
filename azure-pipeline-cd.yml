@@ -3,7 +3,7 @@ trigger: none
 resources:
   pipelines:
   - pipeline: CI
-    source: CI-Pipeline   # name of CI pipeline
+    source: CS01-BuildApp-CI   # name of CI pipeline
     trigger: true         # auto trigger CD after CI success
 
 pool:
@@ -36,7 +36,7 @@ stages:
           - task: AzureCLI@2
             displayName: Login to AKS
             inputs:
-              azureSubscription: 'Azure-DevOps-Connection'
+              azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
@@ -65,7 +65,7 @@ stages:
 
           - task: AzureCLI@2
             inputs:
-              azureSubscription: 'Azure-DevOps-Connection'
+              azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
@@ -94,7 +94,7 @@ stages:
 
           - task: AzureCLI@2
             inputs:
-              azureSubscription: 'Azure-DevOps-Connection'
+              azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
