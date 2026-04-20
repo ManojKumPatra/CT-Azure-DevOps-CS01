@@ -32,17 +32,14 @@ stages:
           - task: AzureCLI@2
             displayName: Deploy to DEV
             inputs:
-              azureSubscription: azure-mi-connection
+              azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
                 set -e
 
                 Write-Host "Getting AKS credentials..."
-                az aks get-credentials `
-                  -g $(aksResourceGroup) `
-                  -n $(aksClusterName) `
-                  --overwrite-existing
+                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
 
                 Write-Host "Ensuring DEV namespace exists..."
                 kubectl get ns dev || kubectl create ns dev
@@ -74,16 +71,12 @@ stages:
           - task: AzureCLI@2
             displayName: Deploy to TEST
             inputs:
-              azureSubscription: azure-mi-connection
+              azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
                 set -e
-
-                az aks get-credentials `
-                  -g $(aksResourceGroup) `
-                  -n $(aksClusterName) `
-                  --overwrite-existing
+                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
 
                 kubectl get ns test || kubectl create ns test
 
@@ -111,7 +104,7 @@ stages:
           - task: AzureCLI@2
             displayName: Deploy to PROD
             inputs:
-              azureSubscription: azure-mi-connection
+              azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
