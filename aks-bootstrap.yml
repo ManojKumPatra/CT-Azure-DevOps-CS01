@@ -1,0 +1,60 @@
+trigger: none
+
+pool:
+  name: Default   # your VM agent pool
+
+variables:
+  resourceGroup: aks-rg-001
+  location: eastus
+  aksName: aks-mylab-001
+  nodeCount: 2
+  nodeVMSize: Standard_B2s
+
+stages:
+
+# ================= CREATE AKS =================
+- stage: CreateAKS
+  displayName: Create AKS Cluster
+  dependsOn: CreateResourceGroup
+  jobs:
+  - job: AKSJob
+    steps:
+    - task: AzureCLI@2
+      displayName: Create AKS Cluster
+      inputs:
+        azureSubscription: 'azure-mi-connection'
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          echo "Creating AKS cluster..."
+
+          az aks create \
+            --resource-group $(resourceGroup) \
+            --name $(aksName) \
+            --node-count $(nodeCount) \
+            --node-vm-size $(nodeVMSize) \
+            --enable-managed-identity \
+            --generate-ssh-keys \
+            --enable-addons monitoring \
+            --location $(location)
+
+# ================= GET KUBECONFIG =================
+- stage: GetCredentials
+  displayName: Get AKS Credentials
+  dependsOn: CreateAKS
+  jobs:
+  - job: KubeJob
+    steps:
+    - task: AzureCLI@2
+      displayName: Get kubeconfig
+      inputs:
+        azureSubscription: 'azure-mi-connection'
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az aks get-credentials \
+            --resource-group $(resourceGroup) \
+            --name $(aksName) \
+            --overwrite-existing
+
+          kubectl get nodes
