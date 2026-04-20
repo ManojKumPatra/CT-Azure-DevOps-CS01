@@ -33,7 +33,7 @@ stages:
             displayName: Deploy to DEV
             inputs:
               azureSubscription: azure-mi-connection
-              scriptType: pscore
+              scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
                 set -e
@@ -75,7 +75,7 @@ stages:
             displayName: Deploy to TEST
             inputs:
               azureSubscription: azure-mi-connection
-              scriptType: pscore
+              scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
                 set -e
@@ -103,7 +103,7 @@ stages:
   dependsOn: Deploy_Test
   jobs:
   - deployment: Prod
-    environment: prod   # ✅ approval gate here
+    environment: prod
     strategy:
       runOnce:
         deploy:
@@ -112,7 +112,7 @@ stages:
             displayName: Deploy to PROD
             inputs:
               azureSubscription: azure-mi-connection
-              scriptType: pscore
+              scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
                 set -e
