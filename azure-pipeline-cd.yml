@@ -31,23 +31,31 @@ stages:
           steps:
 
           - task: AzureCLI@2
+            displayName: Deploy to DEV
             inputs:
               azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
                 $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
+
+                az aks get-credentials `
+                  -g $(aksResourceGroup) `
+                  -n $(aksClusterName) `
+                  --file $kubeconfig `
+                  --overwrite-existing
+
                 $env:KUBECONFIG = $kubeconfig
 
                 kubectl get nodes
 
-          - powershell: |
-              $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+                $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
-              kubectl set image deployment/helloworld helloworld=$image -n dev
+                kubectl set image deployment/helloworld `
+                  helloworld=$image `
+                  -n dev
 
-              kubectl rollout status deployment/helloworld -n dev
+                kubectl rollout status deployment/helloworld -n dev
 
 # =========================
 # TEST
@@ -63,19 +71,31 @@ stages:
           steps:
 
           - task: AzureCLI@2
+            displayName: Deploy to TEST
             inputs:
               azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
+                $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
 
-          - powershell: |
-              $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+                az aks get-credentials `
+                  -g $(aksResourceGroup) `
+                  -n $(aksClusterName) `
+                  --file $kubeconfig `
+                  --overwrite-existing
 
-              kubectl set image deployment/helloworld helloworld=$image -n test
+                $env:KUBECONFIG = $kubeconfig
 
-              kubectl rollout status deployment/helloworld -n test
+                kubectl get nodes
+
+                $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+
+                kubectl set image deployment/helloworld `
+                  helloworld=$image `
+                  -n test
+
+                kubectl rollout status deployment/helloworld -n test
 
 # =========================
 # PROD
@@ -91,16 +111,28 @@ stages:
           steps:
 
           - task: AzureCLI@2
+            displayName: Deploy to PROD
             inputs:
               azureSubscription: 'azure-mi-connection'
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
+                $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
 
-          - powershell: |
-              $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+                az aks get-credentials `
+                  -g $(aksResourceGroup) `
+                  -n $(aksClusterName) `
+                  --file $kubeconfig `
+                  --overwrite-existing
 
-              kubectl set image deployment/helloworld helloworld=$image -n prod
+                $env:KUBECONFIG = $kubeconfig
 
-              kubectl rollout status deployment/helloworld -n prod
+                kubectl get nodes
+
+                $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+
+                kubectl set image deployment/helloworld `
+                  helloworld=$image `
+                  -n prod
+
+                kubectl rollout status deployment/helloworld -n prod
