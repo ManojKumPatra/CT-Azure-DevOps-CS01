@@ -58,16 +58,10 @@ steps:
       $(Build.BuildId)
 
 - task: Docker@2
-  displayName: Push Image
+  displayName: Push Image to ACR
   inputs:
     command: push
     containerRegistry: Azure-CR-ServiceConnection
     repository: $(imageName)
     tags: |
       $(Build.BuildId)
-
-- task: PublishPipelineArtifact@1
-  displayName: Publish Artifacts
-  inputs:
-    targetPath: $(Build.ArtifactStagingDirectory)
-    artifactName: drop

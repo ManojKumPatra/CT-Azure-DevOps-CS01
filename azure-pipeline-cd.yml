@@ -3,8 +3,8 @@ trigger: none
 resources:
   pipelines:
   - pipeline: CI
-    source: CS01-BuildApp-CI   # name of CI pipeline
-    trigger: true         # auto trigger CD after CI success
+    source: CS01-BuildApp-CI
+    trigger: true
 
 pool:
   name: Default
@@ -30,11 +30,7 @@ stages:
         deploy:
           steps:
 
-          - download: CI
-            artifact: manifests
-
           - task: AzureCLI@2
-            displayName: Login to AKS
             inputs:
               azureSubscription: 'azure-mi-connection'
               scriptType: ps
@@ -48,7 +44,6 @@ stages:
               kubectl set image deployment/helloworld helloworld=$image -n dev
 
               kubectl rollout status deployment/helloworld -n dev
-            displayName: Deploy to DEV
 
 # =========================
 # TEST
@@ -77,7 +72,6 @@ stages:
               kubectl set image deployment/helloworld helloworld=$image -n test
 
               kubectl rollout status deployment/helloworld -n test
-            displayName: Deploy to TEST
 
 # =========================
 # PROD
@@ -106,4 +100,3 @@ stages:
               kubectl set image deployment/helloworld helloworld=$image -n prod
 
               kubectl rollout status deployment/helloworld -n prod
-            displayName: Deploy to PROD
