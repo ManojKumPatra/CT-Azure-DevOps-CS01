@@ -36,7 +36,7 @@ stages:
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
-                set -e
+                $ErrorActionPreference = "Stop"
 
                 Write-Host "Getting AKS credentials..."
                 az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
