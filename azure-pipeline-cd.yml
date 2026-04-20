@@ -39,11 +39,7 @@ stages:
               inlineScript: |
                 $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
 
-                az aks get-credentials `
-                  -g $(aksResourceGroup) `
-                  -n $(aksClusterName) `
-                  --file $kubeconfig `
-                  --overwrite-existing
+                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
 
                 $env:KUBECONFIG = $kubeconfig
 
@@ -51,9 +47,7 @@ stages:
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
-                kubectl set image deployment/helloworld `
-                  helloworld=$image `
-                  -n dev
+                kubectl set image deployment/helloworld helloworld=$image -n dev
 
                 kubectl rollout status deployment/helloworld -n dev
 
@@ -79,11 +73,7 @@ stages:
               inlineScript: |
                 $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
 
-                az aks get-credentials `
-                  -g $(aksResourceGroup) `
-                  -n $(aksClusterName) `
-                  --file $kubeconfig `
-                  --overwrite-existing
+                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
 
                 $env:KUBECONFIG = $kubeconfig
 
@@ -91,9 +81,7 @@ stages:
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
-                kubectl set image deployment/helloworld `
-                  helloworld=$image `
-                  -n test
+                kubectl set image deployment/helloworld helloworld=$image -n test
 
                 kubectl rollout status deployment/helloworld -n test
 
@@ -119,11 +107,7 @@ stages:
               inlineScript: |
                 $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
 
-                az aks get-credentials `
-                  -g $(aksResourceGroup) `
-                  -n $(aksClusterName) `
-                  --file $kubeconfig `
-                  --overwrite-existing
+                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
 
                 $env:KUBECONFIG = $kubeconfig
 
@@ -131,8 +115,6 @@ stages:
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
-                kubectl set image deployment/helloworld `
-                  helloworld=$image `
-                  -n prod
+                kubectl set image deployment/helloworld helloworld=$image -n prod
 
                 kubectl rollout status deployment/helloworld -n prod
