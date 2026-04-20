@@ -1,19 +1,19 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: helloworldapp
+  name: helloworld          # MUST match pipeline
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: helloworldapp
+      app: helloworld
   template:
     metadata:
       labels:
-        app: helloworldapp
+        app: helloworld
     spec:
       containers:
-      - name: helloworldapp
-        image: PLACEHOLDER
+      - name: helloworld     # MUST match kubectl set image
+        image: acsforaks001.azurecr.io/helloworldapp:latest
         ports:
         - containerPort: 80

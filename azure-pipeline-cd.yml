@@ -29,24 +29,31 @@ stages:
       runOnce:
         deploy:
           steps:
-
           - task: AzureCLI@2
             displayName: Deploy to DEV
             inputs:
-              azureSubscription: 'azure-mi-connection'
-              scriptType: ps
+              azureSubscription: azure-mi-connection
+              scriptType: pscore
               scriptLocation: inlineScript
               inlineScript: |
-                $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
+                set -e
 
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
+                Write-Host "Getting AKS credentials..."
+                az aks get-credentials `
+                  -g $(aksResourceGroup) `
+                  -n $(aksClusterName) `
+                  --overwrite-existing
 
-                $env:KUBECONFIG = $kubeconfig
+                Write-Host "Ensuring DEV namespace exists..."
+                kubectl get ns dev || kubectl create ns dev
 
-                kubectl get nodes
+                Write-Host "Deploying manifests to DEV..."
+                kubectl apply -n dev -f k8s/deployment.yaml
+                kubectl apply -n dev -f k8s/service.yaml
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
+                Write-Host "Updating image to $image"
                 kubectl set image deployment/helloworld helloworld=$image -n dev
 
                 kubectl rollout status deployment/helloworld -n dev
@@ -55,6 +62,7 @@ stages:
 # TEST
 # =========================
 - stage: Deploy_Test
+  displayName: Deploy to TEST
   dependsOn: Deploy_Dev
   jobs:
   - deployment: Test
@@ -63,58 +71,63 @@ stages:
       runOnce:
         deploy:
           steps:
-
           - task: AzureCLI@2
             displayName: Deploy to TEST
             inputs:
-              azureSubscription: 'azure-mi-connection'
-              scriptType: ps
+              azureSubscription: azure-mi-connection
+              scriptType: pscore
               scriptLocation: inlineScript
               inlineScript: |
-                $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
+                set -e
 
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
+                az aks get-credentials `
+                  -g $(aksResourceGroup) `
+                  -n $(aksClusterName) `
+                  --overwrite-existing
 
-                $env:KUBECONFIG = $kubeconfig
+                kubectl get ns test || kubectl create ns test
 
-                kubectl get nodes
+                kubectl apply -n test -f k8s/deployment.yaml
+                kubectl apply -n test -f k8s/service.yaml
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
                 kubectl set image deployment/helloworld helloworld=$image -n test
-
                 kubectl rollout status deployment/helloworld -n test
 
 # =========================
 # PROD
 # =========================
 - stage: Deploy_Prod
+  displayName: Deploy to PROD
   dependsOn: Deploy_Test
   jobs:
   - deployment: Prod
-    environment: prod   # approval gate here
+    environment: prod   # ✅ approval gate here
     strategy:
       runOnce:
         deploy:
           steps:
-
           - task: AzureCLI@2
             displayName: Deploy to PROD
             inputs:
-              azureSubscription: 'azure-mi-connection'
-              scriptType: ps
+              azureSubscription: azure-mi-connection
+              scriptType: pscore
               scriptLocation: inlineScript
               inlineScript: |
-                $kubeconfig = "$env:AGENT_TEMPDIRECTORY\kubeconfig"
+                set -e
 
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --file $kubeconfig --overwrite-existing
+                az aks get-credentials `
+                  -g $(aksResourceGroup) `
+                  -n $(aksClusterName) `
+                  --overwrite-existing
 
-                $env:KUBECONFIG = $kubeconfig
+                kubectl get ns prod || kubectl create ns prod
 
-                kubectl get nodes
+                kubectl apply -n prod -f k8s/deployment.yaml
+                kubectl apply -n prod -f k8s/service.yaml
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
                 kubectl set image deployment/helloworld helloworld=$image -n prod
-
                 kubectl rollout status deployment/helloworld -n prod
