@@ -1,0 +1,107 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- main
+
+pool:
+  name: Default
+
+variables:
+  imageName: helloworldapp
+  buildConfiguration: Release
+
+steps:
+# 1. Get Sources
+- checkout: self
+  displayName: Get Sources
+
+# 2. Use .NET SDK
+- task: UseDotNet@2
+  displayName: Use .NET Core SDK
+  inputs:
+    packageType: sdk
+    version: 6.0.x
+
+# 3. Restore
+- task: DotNetCoreCLI@2
+  displayName: Restore NuGet Packages
+  inputs:
+    command: restore
+    projects: '**/*.csproj'
+
+# 4. Build
+- task: DotNetCoreCLI@2
+  displayName: Build .NET App
+  inputs:
+    command: build
+    projects: '**/*.csproj'
+    arguments: '--configuration $(buildConfiguration)'
+
+# ✅ 5. Run Unit Tests
+- task: DotNetCoreCLI@2
+  displayName: Run Unit Tests
+  inputs:
+    command: test
+    projects: '**/*Tests/*.csproj'
+    arguments: '--configuration $(buildConfiguration)'
+    publishTestResults: true
+
+# 6. Publish App
+- task: DotNetCoreCLI@2
+  displayName: Publish .NET App
+  inputs:
+    command: publish
+    publishWebProjects: true
+    arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
+
+# 7. Docker Login
+- task: Docker@2
+  displayName: Docker Login (ACR)
+  inputs:
+    command: login
+    containerRegistry: Azure-CR-ServiceConnection
+
+# 8. Docker Build
+- task: Docker@2
+  displayName: Docker Build Image
+  inputs:
+    command: build
+    containerRegistry: Azure-CR-ServiceConnection
+    repository: helloworldapp
+    dockerfile: Dockerfile
+    buildContext: $(Build.SourcesDirectory)
+    tags: |
+      $(Build.BuildId)
+
+# 9. Docker Push
+- task: Docker@2
+  displayName: Docker Push Image
+  inputs:
+    command: push
+    containerRegistry: Azure-CR-ServiceConnection
+    repository: helloworldapp
+    tags: |
+      $(Build.BuildId)
+
+# 10. Publish Manifests
+- task: PublishPipelineArtifact@1
+  displayName: Publish Kubernetes Manifests
+  inputs:
+    targetPath: Manifests
+    artifactName: manifests
+
+# 11. Docker Logout
+- task: Docker@2
+  displayName: Docker Logout
+  inputs:
+    command: logout
+
+# 12. Publish Artifacts
+- task: PublishPipelineArtifact@1
+  displayName: Publish Artifacts
+  inputs:
+    targetPath: $(Build.ArtifactStagingDirectory)
+    artifactName: drop
