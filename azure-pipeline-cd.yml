@@ -1,0 +1,83 @@
+trigger: none
+
+resources:
+  pipelines:
+  - pipeline: ciPipeline
+    source: CI-Pipeline-Name
+    trigger: true
+
+variables:
+  acrName: myacr.azurecr.io
+  imageName: myapp
+  kubeServiceConnection: aks-service-connection
+  namespaceDev: dev
+  namespaceTest: test
+  namespaceProd: prod
+
+stages:
+
+# ================= DEV =================
+- stage: Dev
+  displayName: Deploy to Dev
+  jobs:
+  - deployment: DevDeploy
+    environment: dev
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: KubernetesManifest@1
+            displayName: Deploy to Dev
+            inputs:
+              action: deploy
+              kubernetesServiceConnection: $(kubeServiceConnection)
+              namespace: $(namespaceDev)
+              manifests: |
+                k8s/deployment.yaml
+                k8s/service.yaml
+              containers: |
+                $(acrName)/$(imageName):$(resources.pipeline.ciPipeline.runID)
+
+# ================= TEST =================
+- stage: Test
+  dependsOn: Dev
+  condition: succeeded()
+  jobs:
+  - deployment: TestDeploy
+    environment: test   # approval gate here
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: KubernetesManifest@1
+            inputs:
+              action: deploy
+              kubernetesServiceConnection: $(kubeServiceConnection)
+              namespace: $(namespaceTest)
+              manifests: |
+                k8s/deployment.yaml
+                k8s/service.yaml
+              containers: |
+                $(acrName)/$(imageName):$(resources.pipeline.ciPipeline.runID)
+
+# ================= PROD =================
+- stage: Prod
+  dependsOn: Test
+  condition: succeeded()
+  jobs:
+  - deployment: ProdDeploy
+    environment: prod   # manual approval required
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: KubernetesManifest@1
+            inputs:
+              action: deploy
+              kubernetesServiceConnection: $(kubeServiceConnection)
+              namespace: $(namespaceProd)
+              manifests: |
+                k8s/deployment.yaml
+                k8s/service.yaml
+              containers: |
+                $(acrName)/$(imageName):$(resources.pipeline.ciPipeline.runID)
