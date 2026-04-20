@@ -22,13 +22,11 @@ stages:
       displayName: Create RG
       inputs:
         azureSubscription: 'azure-mi-connection'
-        scriptType: bash
+        scriptType: ps
         scriptLocation: inlineScript
         inlineScript: |
-          echo "Creating Resource Group..."
-          az group create \
-            --name $(resourceGroup) \
-            --location $(location)
+          Write-Host "Creating Resource Group..."
+          az group create --name $(resourceGroup) --location $(location)
 
 # ================= CREATE AKS =================
 - stage: CreateAKS
@@ -41,22 +39,12 @@ stages:
       displayName: Create AKS Cluster
       inputs:
         azureSubscription: 'azure-mi-connection'
-        scriptType: bash
+        scriptType: ps
         scriptLocation: inlineScript
         inlineScript: |
-          echo "Creating AKS cluster..."
+          Write-Host "Creating AKS cluster..."
 
-          az aks create \
-            --resource-group $(resourceGroup) \
-            --name $(aksName) \
-            --node-count $(nodeCount) \
-            --node-vm-size $(nodeVMSize) \
-            --enable-managed-identity \
-            --enable-aad \
-            --enable-azure-rbac \
-            --generate-ssh-keys \
-            --enable-addons monitoring \
-            --location $(location)
+          az aks create --resource-group $(resourceGroup) --name $(aksName) --node-count $(nodeCount) --node-vm-size $(nodeVMSize) --enable-managed-identity --enable-aad --enable-azure-rbac --generate-ssh-keys --enable-addons monitoring --location $(location)
 
 # ================= GET KUBECONFIG =================
 - stage: GetCredentials
@@ -69,12 +57,9 @@ stages:
       displayName: Get kubeconfig
       inputs:
         azureSubscription: 'azure-mi-connection'
-        scriptType: bash
+        scriptType: ps
         scriptLocation: inlineScript
         inlineScript: |
-          az aks get-credentials \
-            --resource-group $(resourceGroup) \
-            --name $(aksName) \
-            --overwrite-existing
+          az aks get-credentials --resource-group $(resourceGroup) --name $(aksName) --overwrite-existing
 
           kubectl get nodes
