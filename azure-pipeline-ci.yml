@@ -59,7 +59,8 @@ steps:
 
 # Proper output variable for CD pipeline
 - powershell: |
-    Write-Host "Setting imageTag output variable..."
-    Write-Host "##vso[task.setvariable variable=imageTag;isOutput=true]$(Build.BuildId)"
+    $tag = "$(Build.BuildId)"
+    Write-Host "Setting imageTag output variable: $tag"
+    Write-Host "##vso[task.setvariable variable=imageTag;isOutput=true]$tag"
   displayName: setTag
   name: setTag
