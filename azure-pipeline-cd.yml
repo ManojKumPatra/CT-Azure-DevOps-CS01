@@ -47,10 +47,12 @@ stages:
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
                 
                 Write-Host "Using image: $image"
-                (Get-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml") -replace "IMAGE_PLACEHOLDER", $image | Set-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml"
+                $manifest = "$(System.DefaultWorkingDirectory)/k8s/dev-deployment.yaml"
+
+                (Get-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml") -replace "IMAGE_PLACEHOLDER", $image | Set-Content $manifest
 
                 Write-Host "Deploying manifests to DEV..."
-                kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml" -n dev
+                kubectl apply -f $manifest -n dev
                 kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/service.yaml" -n dev
 
                 kubectl rollout status deployment/helloworld -n dev
@@ -68,6 +70,8 @@ stages:
       runOnce:
         deploy:
           steps:
+          - checkout: self
+
           - task: AzureCLI@2
             displayName: Deploy to TEST
             inputs:
@@ -75,17 +79,26 @@ stages:
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
-                set -e
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
+                $ErrorActionPreference = "Stop"
 
-                kubectl get ns test || kubectl create ns test
+                $env:KUBECONFIG = "$(System.DefaultWorkingDirectory)\kubeconfig"
 
-                kubectl apply -n test -f k8s/deployment.yaml
-                kubectl apply -n test -f k8s/service.yaml
+                Write-Host "Getting AKS credentials..."
+
+                az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --file $env:KUBECONFIG --overwrite-existing
+                kubectl get nodes
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+                
+                Write-Host "Using image: $image"
+                $manifest = "$(System.DefaultWorkingDirectory)/k8s/test-deployment.yaml"
 
-                kubectl set image deployment/helloworld helloworld=$image -n test
+                (Get-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml") -replace "IMAGE_PLACEHOLDER", $image | Set-Content $manifest
+
+                Write-Host "Deploying manifests to Test..."
+                kubectl apply -f $manifest -n test
+                kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/service.yaml" -n test
+
                 kubectl rollout status deployment/helloworld -n test
 
 # =========================
@@ -101,6 +114,8 @@ stages:
       runOnce:
         deploy:
           steps:
+          - checkout: self
+          
           - task: AzureCLI@2
             displayName: Deploy to PROD
             inputs:
@@ -108,19 +123,23 @@ stages:
               scriptType: ps
               scriptLocation: inlineScript
               inlineScript: |
-                set -e
+                $ErrorActionPreference = "Stop"
 
-                az aks get-credentials `
-                  -g $(aksResourceGroup) `
-                  -n $(aksClusterName) `
-                  --overwrite-existing
+                $env:KUBECONFIG = "$(System.DefaultWorkingDirectory)\kubeconfig"
 
-                kubectl get ns prod || kubectl create ns prod
+                Write-Host "Getting AKS credentials..."
 
-                kubectl apply -n prod -f k8s/deployment.yaml
-                kubectl apply -n prod -f k8s/service.yaml
+                az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --file $env:KUBECONFIG --overwrite-existing
+                kubectl get nodes
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
+                $manifest = "$(System.DefaultWorkingDirectory)/k8s/test-deployment.yaml"
+                
+                Write-Host "Using image: $image"
+                (Get-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml") -replace "IMAGE_PLACEHOLDER", $image | Set-Content $manifest
 
-                kubectl set image deployment/helloworld helloworld=$image -n prod
+                Write-Host "Deploying manifests to Prod..."
+                kubectl apply -f $manifest -n prod
+                kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/service.yaml" -n prod
+
                 kubectl rollout status deployment/helloworld -n prod
