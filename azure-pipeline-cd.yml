@@ -37,13 +37,16 @@ stages:
               scriptLocation: inlineScript
               inlineScript: |
                 $ErrorActionPreference = "Stop"
+                $env:KUBECONFIG = "$(System.DefaultWorkingDirectory)\kubeconfig"
 
                 Write-Host "Getting AKS credentials..."
-                az aks get-credentials -g $(aksResourceGroup) -n $(aksClusterName) --overwrite-existing
+
+                az aks get-credentials --resource-group $(resourceGroup) --name $(aksName) --file $env:KUBECONFIG --overwrite-existing
+                kubectl get nodes
 
                 Write-Host "Deploying manifests to DEV..."
-                kubectl apply -n dev -f k8s/deployment.yaml
-                kubectl apply -n dev -f k8s/service.yaml
+                kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml"
+                kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/service.yaml"
 
                 $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
 
