@@ -45,14 +45,14 @@ stages:
                 az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --file $env:KUBECONFIG --overwrite-existing
                 kubectl get nodes
 
+                $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.outputs['Build.setTag.imageTag'])"
+                
+                Write-Host "Using image: $image"
+                (Get-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml") -replace "IMAGE_PLACEHOLDER", $image | Set-Content "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml"
+
                 Write-Host "Deploying manifests to DEV..."
                 kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/deployment.yaml" -n dev
                 kubectl apply -f "$(System.DefaultWorkingDirectory)/k8s/service.yaml" -n dev
-
-                $image = "$(acrLoginServer)/$(imageName):$(resources.pipeline.CI.runID)"
-
-                Write-Host "Updating image to $image"
-                kubectl set image deployment/helloworld helloworld=$image -n dev
 
                 kubectl rollout status deployment/helloworld -n dev
 
