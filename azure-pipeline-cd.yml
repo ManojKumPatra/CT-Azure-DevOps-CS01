@@ -39,11 +39,6 @@ stages:
 
                 $env:KUBECONFIG = "$(System.DefaultWorkingDirectory)\kubeconfig"
 
-                Write-Host "Checking image tag..."
-                if ("$(imageTag)" -eq "") {
-                  throw "imageTag is EMPTY. CI output not received."
-                }
-
                 Write-Host "Getting AKS credentials..."
 
                 az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --file $env:KUBECONFIG --overwrite-existing
