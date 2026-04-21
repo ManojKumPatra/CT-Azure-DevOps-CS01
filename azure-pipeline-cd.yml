@@ -41,7 +41,7 @@ stages:
 
                 Write-Host "Getting AKS credentials..."
 
-                az aks get-credentials --resource-group $(resourceGroup) --name $(aksName) --file $env:KUBECONFIG --overwrite-existing
+                az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --file $env:KUBECONFIG --overwrite-existing
                 kubectl get nodes
 
                 Write-Host "Deploying manifests to DEV..."
