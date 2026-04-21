@@ -31,6 +31,7 @@ stages:
         deploy:
           steps:
           - checkout: self
+
           - task: AzureCLI@2
             displayName: Deploy to DEV
             inputs:
@@ -39,6 +40,11 @@ stages:
               scriptLocation: inlineScript
               inlineScript: |
                 $ErrorActionPreference = "Stop"
+
+                Write-Host "Checking image tag..."
+                if ("$(imageTag)" -eq "" -or "$(imageTag)" -eq $null) {
+                  throw "imageTag is EMPTY. CI output not received."
+                }
                 $env:KUBECONFIG = "$(System.DefaultWorkingDirectory)\kubeconfig"
 
                 Write-Host "Getting AKS credentials..."
